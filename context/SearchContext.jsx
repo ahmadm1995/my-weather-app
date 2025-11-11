@@ -1,6 +1,6 @@
 'use client'
 import React , {createContext, useContext, useEffect, useState} from "react";
-import { mockCities, getCityByName, getWeatherForCity } from "@/data/mockCitiesData";
+import { getWeatherByCity } from "@/utils/weatherAPI";
 export const SearchContext = createContext()
 
 export const useWeather = () => {
@@ -16,18 +16,41 @@ export function SearchProvider({children}){
     const [weatherData, setWeatherData] = useState(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(null)
+    const [units, setUnits] = useState({
+        temperature: 'Celsius (°C)',
+        windSpeed: 'km/h',
+        precipitation: 'Millimeters (mm)'
+    })
 
-    const handleSearch = (term) => {
+    const testWeatherAPI = async (term) => {
+      try {
+        const weatherData = await getWeatherByCity(term)
+        // console.log('Weather data for location: ', weatherData.location)
+        // console.log('Current weather data for term ', weatherData.current)
+        // console.log('Hourly Weather ', weatherData.hourly)
+        setSelectedCity(weatherData)
+        return weatherData
+      } catch (error){
+          console.error('Error fetching weather: ', error)
+          throw error
+      }
+      
+    }
+
+    const handleSearch = async (term) => {
         setLoading(true)
         setError(null)
 
         try {
-            const city = getCityByName(term)
-            if(city){
-                setSelectedCity(city)
-                
-                const weather = getWeatherForCity(city.id)
+            
+            const weather = await testWeatherAPI(term)
+            const cityName = weather?.location?.name
+            
+            if(cityName){
+                setSelectedCity(cityName)
                 setWeatherData(weather)
+                console.log("✅ City:", cityName);
+                console.log("✅ Weather:", weather);
                
             } else {
                 setError(`City "${term}" not found`)
@@ -48,12 +71,21 @@ export function SearchProvider({children}){
         handleSearch('Berlin')
     },[])
 
+    const handleUnitChange = (unitType, value) => {
+        setUnits(prevUnits => ({
+            ...prevUnits,
+            [unitType]: value
+        }))
+    }
+
     const value = {
         selectedCity,
         weatherData,
         loading,
         error,
-        handleSearch
+        handleSearch,
+        units,
+        handleUnitChange
     }
 
     return (

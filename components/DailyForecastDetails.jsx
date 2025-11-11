@@ -9,6 +9,7 @@ import rain from '@/public/assets/images/icon-rain.webp'
 import overcast from '@/public/assets/images/icon-overcast.webp'
 import partlyCloudy from '@/public/assets/images/icon-partly-cloudy.webp'
 import { useWeather } from '@/context/SearchContext'
+import { formatTemperatureValue, getTemperatureUnit } from '@/utils/temperatureConverter'
 
 
 
@@ -16,7 +17,7 @@ import { useWeather } from '@/context/SearchContext'
 
 
 function DailyForecastDetails() {
-  const {selectedCity, weatherData} = useWeather()
+  const {selectedCity, weatherData, units} = useWeather()
   if (!selectedCity || !weatherData) {
            return (
                <div className='relative'>
@@ -27,6 +28,36 @@ function DailyForecastDetails() {
                </div>
            )
        }
+
+  const weatherCodeToIcon = {
+  0: sunny, // Clear sky
+  1: partlyCloudy,
+  2: partlyCloudy,
+  3: overcast,
+  45: fog,
+  48: fog,
+  51: drizzle,
+  53: drizzle,
+  55: drizzle,
+  61: rain,
+  63: rain,
+  65: storm,
+  71: snow,
+  73: snow,
+  75: snow,
+  80: rain,
+  81: rain,
+  82: storm,
+  95: storm,
+  99: storm,
+};
+
+const getDayName = (dateStr) => {
+  // Add 'T12:00:00' to ensure it's noon, avoiding timezone issues
+  return new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+};
+
+
 
   const iconMap = {
     'icon-snow.webp': snow,
@@ -39,13 +70,23 @@ function DailyForecastDetails() {
     'icon-partly-cloudy.webp': partlyCloudy
   }
 
-  const forecasts = weatherData.dailyForecast.map((forecast) => ({
-    id: forecast.id,
-    day: forecast.day,
-    icon: iconMap[forecast.icon] || sunny,
-    min: forecast.min,
-    max: forecast.max
-  }))  
+  const daily = weatherData.daily
+  const hourly = weatherData.hourly
+
+  const forecasts = daily.time.slice(1).map((date,i) => ({
+    id: i,
+    day: getDayName(date),
+    icon: weatherCodeToIcon[daily.weathercode[i+1]] || sunny,
+    min: formatTemperatureValue(daily.temperature_min[i+1], units.temperature),
+    max: formatTemperatureValue(daily.temperature_max[i+1], units.temperature)
+  })) 
+
+  const dailyForecasts = hourly.time.map((date,i) => ({
+    id: i,
+    day: date,
+    temperature: formatTemperatureValue(hourly.temperature[i],units.temperature)
+  }))
+  console.log(dailyForecasts)  
   return (
     <div className='flex flex-col mt-8 '>
       <h1 className='font-semibold text-[20px] mb-5'>Daily forecast</h1>
@@ -60,9 +101,9 @@ function DailyForecastDetails() {
             alt="Weather Icon"
             className='self-center'
             />
-          <div className='flex justify-between'>
-            <h1 className='text-white font-medium text-[16px]'>{forecast.min}</h1>
-            <h1 className='text-white font-medium text-[16px]'>{forecast.max}</h1>
+          <div className='flex justify-between gap-x-2'>
+            <h1 className='text-white font-medium text-[16px]'>{forecast.min}{getTemperatureUnit(units.temperature)}</h1>
+            <h1 className='text-white font-medium text-[16px]'>{forecast.max}{getTemperatureUnit(units.temperature)}</h1>
           </div>
         </div>
       ))}

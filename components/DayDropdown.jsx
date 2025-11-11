@@ -3,8 +3,21 @@ import { ChevronDownIcon } from '@heroicons/react/20/solid'
 import { useState } from 'react'
 
 export default function DayDropdown({selectedDay, setSelectedDay}) {
-  
-  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+  const getDynamicDays = () => {
+    const weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const today = new Date()
+    const todayIndex = today.getDay()
+
+    const dynamicDays = []
+    for (let i = 0; i < 7; i++) {
+      const dayIndex = (todayIndex + i) % 7
+      dynamicDays.push(weekDays[dayIndex])
+    }
+    return dynamicDays
+  }
+
+  const days = getDynamicDays()
 
   const handleDaySelect = (day) => {
     console.log(`Day selected is ${day}`)
